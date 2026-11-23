@@ -1,0 +1,3 @@
+# Approved service definitions will be added during the Docker setup stage.
+services: {}
+

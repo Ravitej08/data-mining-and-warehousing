@@ -1,0 +1,60 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Python environments and caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment and secret files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.secret
+secrets/
+
+# IDE temporary files
+.vscode/
+.idea/
+*.suo
+*.user
+*.swp
+*.swo
+
+# Build and distribution outputs
+dist/
+build/
+out/
+coverage/
+*.egg-info/
+
+# Generated datasets and large local data files
+data/raw/*
+data/processed/*
+data/parquet/*
+data/synthetic/*
+data/ground-truth/*
+!data/**/.gitkeep
+*.parquet
+*.duckdb
+*.db
+
+# Logs
+logs/
+*.log
+
+# Temporary files
+tmp/
+temp/
+.tmp/
+.cache/
+*.tmp
+
