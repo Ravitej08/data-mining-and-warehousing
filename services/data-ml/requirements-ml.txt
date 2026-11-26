@@ -1,3 +1,4 @@
 # CPU-compatible transformer stack.
 sentence-transformers==6.3.0
 torch==2.15.0
+transformers==5.24.0

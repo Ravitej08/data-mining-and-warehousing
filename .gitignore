@@ -34,6 +34,7 @@ dist/
 build/
 out/
 coverage/
+*.tsbuildinfo
 *.egg-info/
 
 # Generated datasets and large local data files
@@ -43,9 +44,11 @@ data/parquet/*
 data/synthetic/*
 data/ground-truth/*
 !data/**/.gitkeep
+!data/ground-truth/*.csv
 *.parquet
 *.duckdb
 *.db
+!data/parquet/*.parquet
 
 # Logs
 logs/

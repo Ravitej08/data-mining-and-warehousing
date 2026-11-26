@@ -1,0 +1,9 @@
+variant_author_id,variant_name,canonical_author_id,canonical_name,expected_same_author
+1a872385-db52-55d2-a8ab-ced0d95802ad,A. Bhat,4b015c60-35e3-5d43-a246-6508347fa628,Aarav Bhat,true
+5fabf81a-19fb-5ef2-bd8a-951457e61f7a,A. Jain,741c457c-5dc9-5bed-9243-b8e6959c15b1,Ananya Jain,true
+86d9431e-46af-5982-88c1-67ae51289b0c,D. Rao,ae0e4cfc-a66e-5d05-bd6f-5fc9328f3812,Dev Rao,true
+670ac46c-d22d-5b31-8ec6-a3b173d3712c,G. Thomas,9b9c8e08-0145-57cc-8347-728b9320c039,Gautam Thomas,true
+e7b25c19-a49a-5ef7-9edb-b54ddb3c0c80,K. Desai,1aab596f-a768-5c7b-aeb9-9c80af08a3e3,Kavya Desai,true
+5d6e2240-cd2e-599a-870a-1995b7f0f689,M. Kulkarni,bc99c6b5-e490-5242-b3da-0cd955f01570,Maya Kulkarni,true
+c2ba51d1-2034-52ef-b9fc-66bc73d11026,N. Shah,c6c3082c-f410-5ee1-b8ab-00fff5652a1e,Nisha Shah,true
+cf43e6f9-f94f-51f5-97cf-50dad1a62cbe,P. Yadav,abe07fa6-e00a-5b58-be76-baf607c6ceb7,Priya Yadav,true

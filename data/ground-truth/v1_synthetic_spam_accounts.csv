@@ -1,0 +1,6 @@
+user_id,email,expected_label,reason
+e491afa1-0595-5783-9577-c03f30a759b8,member-004@synthetic.chanakya.invalid,spam,Planted synthetic spam account used only for moderation evaluation.
+82165362-7859-57bc-bc58-24729428e2ec,member-013@synthetic.chanakya.invalid,spam,Planted synthetic spam account used only for moderation evaluation.
+54ab018d-de07-59b2-9cae-51866f79ca6a,member-023@synthetic.chanakya.invalid,spam,Planted synthetic spam account used only for moderation evaluation.
+ca1413af-73e7-5041-8ab3-08bf7baa1875,member-034@synthetic.chanakya.invalid,spam,Planted synthetic spam account used only for moderation evaluation.
+fb3ab3cd-01ad-5732-964b-c5779d31b066,member-045@synthetic.chanakya.invalid,spam,Planted synthetic spam account used only for moderation evaluation.

@@ -1,0 +1,11 @@
+item_a_id,item_b_id,expected_duplicate,fixture_pair
+3be06aea-5469-55dd-82ec-4a33a5084f18,d1219d48-5b41-58d0-bfed-60e6843884ae,true,duplicate-01
+43b88af6-dd11-581b-b407-d0f06214d308,dcc30a64-21b2-5813-aa47-0af31e050747,true,duplicate-02
+3310b4b3-9b33-5775-889a-a3ae8dfc2e23,3c51da87-d3c9-5412-8e36-02a932a494f8,true,duplicate-03
+13437844-34fc-574a-8b93-906c80ce5373,f92ca4d3-fa97-50b6-8fbe-dd17c1a9f102,true,duplicate-04
+d43780e3-c0ef-5b6d-bcc9-2ce8d1b5e4b3,d6c0274e-b856-5536-ba5b-941ddd870bd0,true,duplicate-05
+1850dde2-d339-5b2f-bb3d-fc6f9caff21e,c7ae5bb2-0091-5372-965f-f5daba09c9fc,true,duplicate-06
+235aa732-644b-5971-bf0a-d61d8fddb9d1,f09e1777-2df9-5bfe-8046-b2dd75c40728,true,duplicate-07
+1c118c1a-585d-53c0-b9cc-79b6f0c18ae4,f03a75a2-16c4-58b6-b192-82932e87d046,true,duplicate-08
+44761ede-bdeb-5a72-9ee1-f466e8af76d1,d5ccaced-b7ae-5b2d-8300-f9d8db1b66db,true,duplicate-09
+87a732e7-1628-5481-b826-17a3a586f446,a97e501a-5288-556d-b218-8ec09cfcaec3,true,duplicate-10

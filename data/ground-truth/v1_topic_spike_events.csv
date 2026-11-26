@@ -1,0 +1,7 @@
+trend_id,topic_id,topic_name,window_start,window_end,expected_spike,mention_count,previous_count
+52af4cb8-e587-5daa-9569-abbfd20237d6,06d929e3-ebd1-515f-9719-f4f6f20486e4,Machine Learning,2026-10-30,2026-11-05,true,193,20
+f6accb68-4b3b-58ec-836d-3aa174c39cab,8a2d43fb-3fbf-52d0-bf11-51dc09773625,Signal Processing,2026-10-12,2026-10-18,true,206,22
+081a78c2-4da7-5916-a1f3-32f50c504713,f1078b5e-e8de-5f8c-bbf6-67efb642a263,Bioinformatics,2026-09-24,2026-09-30,true,219,24
+ba31535d-727d-54c0-813e-b54d2225e128,498718f8-2dc3-50b2-b0c0-bbdd816a6023,Climate Change,2026-09-06,2026-09-12,true,232,26
+dbef605d-d111-5a0d-9707-de2cac5581dc,2fcc9de5-6463-52ab-8b69-7d42d667053a,Statistical Learning,2026-08-19,2026-08-25,true,245,28
+3097d087-217c-5679-927e-8f684c99e3f5,5f3fc230-8713-51b2-bd76-15b5a1d2e83c,Science Education,2026-08-01,2026-08-07,true,258,30
