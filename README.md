@@ -9,7 +9,7 @@ The project combines a transactional PostgreSQL application with a Python data a
 ## Contents
 
 - [Problem and objectives](#problem-and-objectives)
-- [Functional modules F1â€“F9](#functional-modules-f1f9)
+- [Functional modules F1–F9](#functional-modules-f1f9)
 - [Architecture and technology stack](#architecture-and-technology-stack)
 - [Data ingestion and medallion layers](#data-ingestion-and-medallion-layers)
 - [PostgreSQL and warehouse design](#postgresql-and-warehouse-design)
@@ -39,48 +39,49 @@ The project objectives are to:
 7. Provide a research assistant that answers from retrieved catalogue abstracts and returns verifiable paper citations.
 8. Demonstrate trends and basic abnormal-activity rules while distinguishing synthetic fixtures from real records.
 
-## Functional modules F1â€“F9
+## Functional modules F1–F9
 
-| Module | Functionality | Status and scope |
-|---|---|---|
-| **F1 â€“ Accounts and researcher profiles** | Registration, login/logout, profile editing, research interests, directory search, member/topic follows, role-aware administration. | **Implemented.** Authentication uses signed JWTs in HttpOnly cookies; institutional email verification is not implemented. |
-| **F2 â€“ Community and discussions** | Topic-tagged posts, paper/link attachments, comments/replies, votes, feed filters and followed-topic/member feed. | **Implemented.** Uses the existing posts, comments, votes, and activity tables. |
-| **F3 â€“ Shared research library** | Research catalogue and item details, personal saves, private notes and collections, save counts, co-saved-paper signals. | **Implemented.** A saved item has one personal collection assignment; it is not a general multi-collection tagging model. |
-| **F4 â€“ Research ingestion and curation** | OpenAlex, arXiv and curated RSS connectors, run/source status, raw response retention, normalized records, Parquet exports, deduplication candidates. | **Implemented with operational limits.** The admin page exposes status; protected backend refresh is available to admins. No PDF download or ingestion-time embedding generation. |
-| **F5 â€“ Research search and discovery** | Keyword, semantic and hybrid paper search; unified scholarly paper, university library, member and discussion search; related items and identifiers. | **Implemented.** Hybrid paper search uses reciprocal rank fusion plus exact-match and metadata signals. Duplicate suggestions require review; automatic merge is not used. |
-| **F6 â€“ Recommendations and graph analysis** | Paper and researcher recommendations with reasons, graph snapshots, communities and citation influence. | **Implemented with evaluation limits.** Ranking uses profile interests, embeddings, saves, graph and popularity features. There is no independent held-out relevance dataset for recommendation precision/recall. |
-| **F7 â€“ Trends and activity monitoring** | Topic/activity series and rule-based repeated-search and repeated-post alerts; synthetic records are excluded from these views. | **Partially implemented.** Rules are threshold-based, not a trained anomaly model. If a dataset contains only synthetic activity, it does not produce real-world trend evidence. |
-| **F8 â€“ Research assistant** | Ask, summarize and compare research items with retrieved evidence and citations, using Groq when configured. | **Partially implemented.** Grounding is limited to retrieved catalogue abstracts; there is no indexed full text or PDF corpus. A working Groq configuration and network access are required for generation. |
-| **F9 â€“ Institutional analytics and warehouse** | Filterable dashboard, KPI/department/topic/publication/activity charts and drill-down over the exported star schema. | **Implemented.** The analytics API reads Parquet through DuckDB; results depend on refreshing the warehouse after source data changes. |
+| **Module**                                       | **Functionality**                                                                                                                                     | **Status and scope**                                                                                                                                                                                              |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **F1 – Accounts and researcher profiles**      | Registration, login/logout, profile editing, research interests, directory search, member/topic follows, role-aware administration.                   | **Implemented.** Authentication uses signed JWTs in HttpOnly cookies; institutional email verification is not implemented.                                                                                        |
+| **F2 – Community and discussions**             | Topic-tagged posts, paper/link attachments, comments/replies, votes, feed filters and followed-topic/member feed.                                     | **Implemented.** Uses the existing posts, comments, votes, and activity tables.                                                                                                                                   |
+| **F3 – Shared research library**               | Research catalogue and item details, personal saves, private notes and collections, save counts, co-saved-paper signals.                              | **Implemented.** A saved item has one personal collection assignment; it is not a general multi-collection tagging model.                                                                                         |
+| **F4 – Research ingestion and curation**       | OpenAlex, arXiv and curated RSS connectors, run/source status, raw response retention, normalized records, Parquet exports, deduplication candidates. | **Implemented with operational limits.** The admin page exposes status; protected backend refresh is available to admins. No PDF download or ingestion-time embedding generation.                                 |
+| **F5 – Research search and discovery**         | Keyword, semantic and hybrid paper search; unified scholarly paper, university library, member and discussion search; related items and identifiers.  | **Implemented.** Hybrid paper search uses reciprocal rank fusion plus exact-match and metadata signals. Duplicate suggestions require review; automatic merge is not used.                                        |
+| **F6 – Recommendations and graph analysis**    | Paper and researcher recommendations with reasons, graph snapshots, communities and citation influence.                                               | **Implemented with evaluation limits.** Ranking uses profile interests, embeddings, saves, graph and popularity features. There is no independent held-out relevance dataset for recommendation precision/recall. |
+| **F7 – Trends and activity monitoring**        | Topic/activity series and rule-based repeated-search and repeated-post alerts; synthetic records are excluded from these views.                       | **Partially implemented.** Rules are threshold-based, not a trained anomaly model. If a dataset contains only synthetic activity, it does not produce real-world trend evidence.                                  |
+| **F8 – Research assistant**                    | Ask, summarize and compare research items with retrieved evidence and citations, using Groq when configured.                                          | **Partially implemented.** Grounding is limited to retrieved catalogue abstracts; there is no indexed full text or PDF corpus. A working Groq configuration and network access are required for generation.       |
+| **F9 – Institutional analytics and warehouse** | Filterable dashboard, KPI/department/topic/publication/activity charts and drill-down over the exported star schema.                                  | **Implemented.** The analytics API reads Parquet through DuckDB; results depend on refreshing the warehouse after source data changes.                                                                            |
 
 ## Architecture and technology stack
 
-```text
+```
 React + TypeScript + Vite
-          â”‚ same-origin REST (/api)
-          â–¼
-Fastify + TypeScript â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ PostgreSQL (pgvector, pg_trgm)
-          â”‚                             â”‚
-          â”‚ REST proxy                   â”œâ”€â”€ MinIO raw-object metadata
-          â–¼                             â””â”€â”€ operational accounts, papers,
+          │ same-origin REST (/api)
+          ▼
+Fastify + TypeScript ─────────── PostgreSQL (pgvector, pg_trgm)
+          │                             │
+          │ REST proxy                   ├── MinIO raw-object metadata
+          ▼                             └── operational accounts, papers,
 FastAPI + Python                           activity, ingestion, evaluations
-   â”œâ”€â”€ search / recommendations
-   â”œâ”€â”€ assistant / trends
-   â””â”€â”€ warehouse ETL + analytics
-          â”‚                          â”Œâ”€â”€ Parquet snapshots / star schema
-          â””â”€â”€ MinIO object storage   â””â”€â”€ DuckDB analytics queries
+   ├── search / recommendations
+   ├── assistant / trends
+   └── warehouse ETL + analytics
+          │                          ┌── Parquet snapshots / star schema
+          └── MinIO object storage   └── DuckDB analytics queries
+
 ```
 
-| Layer | Technology used in the repository |
-|---|---|
-| Web application | React, TypeScript, Vite, React Router, TanStack Query |
-| Main API | Node.js, TypeScript, Fastify, JWT plugin, Zod, PostgreSQL client |
-| Data/ML API | Python 3.12, FastAPI, Uvicorn, Pydantic, psycopg |
-| Database | PostgreSQL with `pgvector` for vector similarity and `pg_trgm` for trigram similarity |
-| Object storage | MinIO, S3-compatible client |
+| **Layer**                 | **Technology used in the repository**                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Web application           | React, TypeScript, Vite, React Router, TanStack Query                                                                   |
+| Main API                  | Node.js, TypeScript, Fastify, JWT plugin, Zod, PostgreSQL client                                                        |
+| Data/ML API               | Python 3.12, FastAPI, Uvicorn, Pydantic, psycopg                                                                        |
+| Database                  | PostgreSQL with `pgvector` for vector similarity and `pg_trgm` for trigram similarity                                   |
+| Object storage            | MinIO, S3-compatible client                                                                                             |
 | Embeddings / graph / data | `sentence-transformers` (`all-MiniLM-L6-v2`, 384 dimensions), NetworkX, NumPy, Pandas, PyArrow, scikit-learn dependency |
-| Analytics | Parquet and DuckDB |
-| Runtime | Docker Compose; CPU-only PyTorch in the Data/ML image |
+| Analytics                 | Parquet and DuckDB                                                                                                      |
+| Runtime                   | Docker Compose; CPU-only PyTorch in the Data/ML image                                                                   |
 
 The browser calls Fastify. Fastify owns application authentication and operational routes and proxies data-intensive functions to FastAPI. Both services use PostgreSQL; the data service also writes raw source objects to MinIO and Parquet outputs to the mounted `data/parquet` directory. The frontend does not connect directly to the database or receive the Groq API key.
 
@@ -100,11 +101,11 @@ Ingestion counters describe different stages: a **raw response page** is one API
 
 The project follows the medallion pattern across existing storage components; it does not have separate Spark jobs or a single `bronze/`, `silver/`, `gold/` directory hierarchy.
 
-| Layer | Implemented representation | Contents |
-|---|---|---|
-| **Bronze** | MinIO objects plus `raw_ingestion_records` metadata in PostgreSQL | Original source response bytes, object key, checksum, source and run lineage. |
-| **Silver** | Normalized PostgreSQL tables plus source-specific Parquet snapshots | Canonical research records, authors, topics, source links and validated source metadata. Duplicate candidates are recorded for human review rather than silently merged. |
-| **Gold** | Kimball-style Parquet tables under `data/parquet/warehouse/`, queried by DuckDB | Dimension, fact and bridge datasets for dashboard analytics and drill-down. |
+| **Layer**  | **Implemented representation**                                                  | **Contents**                                                                                                                                                             |
+| ---------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Bronze** | MinIO objects plus `raw_ingestion_records` metadata in PostgreSQL               | Original source response bytes, object key, checksum, source and run lineage.                                                                                            |
+| **Silver** | Normalized PostgreSQL tables plus source-specific Parquet snapshots             | Canonical research records, authors, topics, source links and validated source metadata. Duplicate candidates are recorded for human review rather than silently merged. |
+| **Gold**   | Kimball-style Parquet tables under `data/parquet/warehouse/`, queried by DuckDB | Dimension, fact and bridge datasets for dashboard analytics and drill-down.                                                                                              |
 
 `GET /ingestion/status` reports source/run status and processing counters. It is a read-only status view. The authenticated administrator refresh flow exists in the backend; whether a refresh button is exposed in the admin interface depends on the current UI and should not be inferred from status visibility alone.
 
@@ -154,18 +155,18 @@ These are explicit rules, not Isolation Forest or Z-score detectors. Synthetic u
 
 ## Algorithms: implemented and not implemented
 
-| Method | Repository status | Actual use |
-|---|---|---|
-| Keyword full-text search | **Implemented** | PostgreSQL full-text ranking for paper retrieval. |
-| Vector embeddings / cosine similarity | **Implemented** | pgvector paper/member similarity with `all-MiniLM-L6-v2`; corpus coverage depends on embedding jobs. |
-| RRF | **Implemented** | Hybrid keyword + vector paper ranking (`k=60`), with additional exact/quality signals. |
-| MinHash / LSH | **Not implemented** | Not found in executable source; duplicate candidate generation uses identifier/title trigram and corroborating metadata instead. |
-| PageRank | **Implemented** | Citation-graph signal for paper ranking and cold-start recommendations. |
-| Louvain communities | **Implemented** | NetworkX researcher graph communities, used in graph and recommendation signals. |
-| FP-Growth | **Not implemented** | No executable FP-Growth association-rule pipeline found. Co-saved recommendation logic is direct collaborative SQL, not FP-Growth. |
-| Isolation Forest | **Not implemented** | No executable Isolation Forest detector found. Monitoring uses deterministic count/duplicate rules. |
-| Z-score anomaly detection | **Not implemented** | No executable Z-score detector found. Trend rules use minimum counts and growth thresholds. |
-| Ward hierarchical clustering | **Not implemented** | No executable Ward/Agglomerative clustering step found. |
+| **Method**                            | **Repository status** | **Actual use**                                                                                                                     |
+| ------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Keyword full-text search              | **Implemented**       | PostgreSQL full-text ranking for paper retrieval.                                                                                  |
+| Vector embeddings / cosine similarity | **Implemented**       | pgvector paper/member similarity with `all-MiniLM-L6-v2`; corpus coverage depends on embedding jobs.                               |
+| RRF                                   | **Implemented**       | Hybrid keyword + vector paper ranking (`k=60`), with additional exact/quality signals.                                             |
+| MinHash / LSH                         | **Not implemented**   | Not found in executable source; duplicate candidate generation uses identifier/title trigram and corroborating metadata instead.   |
+| PageRank                              | **Implemented**       | Citation-graph signal for paper ranking and cold-start recommendations.                                                            |
+| Louvain communities                   | **Implemented**       | NetworkX researcher graph communities, used in graph and recommendation signals.                                                   |
+| FP-Growth                             | **Not implemented**   | No executable FP-Growth association-rule pipeline found. Co-saved recommendation logic is direct collaborative SQL, not FP-Growth. |
+| Isolation Forest                      | **Not implemented**   | No executable Isolation Forest detector found. Monitoring uses deterministic count/duplicate rules.                                |
+| Z-score anomaly detection             | **Not implemented**   | No executable Z-score detector found. Trend rules use minimum counts and growth thresholds.                                        |
+| Ward hierarchical clustering          | **Not implemented**   | No executable Ward/Agglomerative clustering step found.                                                                            |
 
 `scikit-learn` is present in the Python dependency set, but a dependency alone is not evidence that any of these algorithms is implemented or used.
 
@@ -197,42 +198,33 @@ Additional limitations:
 ### First-time local database setup
 
 1. From the project root, create and locally edit `.env` using the safe example template. Supply unique local values for the required Compose settings; optional integrations can remain unset if you do not use them.
-
-   ```powershell
+   ```
    if (!(Test-Path .env)) { Copy-Item .env.example .env }
    # Edit .env locally; do not print it or commit it.
    ```
-
 2. Start PostgreSQL and MinIO so the initial schema can be applied.
-
-   ```powershell
+   ```
    docker compose up -d postgres minio
    docker compose ps
    ```
-
 3. **Only for a brand-new empty PostgreSQL database**, apply the base schema and the additive post-link migration. The extension initializer runs when PostgreSQL initializes a new data directory.
-
-   ```powershell
+   ```
    Get-Content -Raw .\database\schema.sql | docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
    Get-Content -Raw .\database\migrations\002_post_links.sql | docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
    ```
-
    For an existing project database, preserve it and apply only migrations that are not already applied; do not recreate the database or its Compose volumes. See [database/migrations/README.md](database/migrations/README.md).
-
 4. Build and start the application services.
-
-   ```powershell
+   ```
    docker compose up -d --build
    docker compose ps
    ```
-
-5. Open the web app at [http://localhost:5173](http://localhost:5173). The API and Data/ML service health endpoints are [http://localhost:4001/health](http://localhost:4001/health) and [http://localhost:8000/health](http://localhost:8000/health).
+5. Open the web app at [http://localhost:5173](http://localhost:5173/). The API and Data/ML service health endpoints are [http://localhost:4001/health](http://localhost:4001/health) and [http://localhost:8000/health](http://localhost:8000/health).
 
 ### Optional fixture, ingestion, embedding, and warehouse jobs
 
 These jobs write application or derived data. Review their source and target before running against a non-disposable environment. They do not require deleting existing data.
 
-```powershell
+```
 # Deterministic synthetic fixtures; all fixture rows are marked synthetic.
 .\services\data-ml\.venv\Scripts\python.exe .\services\data-ml\scripts\generate_synthetic_data.py --db-host localhost --seed 20261123 --as-of 2026-11-23
 
@@ -251,7 +243,7 @@ Use the admin-authenticated API refresh route for an on-demand ingestion refresh
 
 ### Host-side development and verification commands
 
-```powershell
+```
 pnpm install
 # Run the web and API dev commands in separate terminals.
 pnpm --filter @chanakya/web run dev
@@ -276,51 +268,51 @@ The API uses port `4001` on the host in Compose; Vite proxies `/api` to it. Pyth
 
 The repository contains API tests for accounts, admin access, discussions and library flows, and Python tests for search, recommendations, assistant, trends and security. The recorded project verification before this documentation-only edit reported:
 
-| Check | Observed result |
-|---|---|
-| Frontend production build | Passed. |
-| Fastify API test suite | 13 tests passed. |
-| Data/ML Python suite | 32 tests passed; two FastAPI deprecation warnings were reported. |
-| Compose service health | PostgreSQL, MinIO, API, Data/ML, and web reported healthy in the observed running stack. |
+| **Check**                 | **Observed result**                                                                      |
+| ------------------------- | ---------------------------------------------------------------------------------------- |
+| Frontend production build | Passed.                                                                                  |
+| Fastify API test suite    | 13 tests passed.                                                                         |
+| Data/ML Python suite      | 32 tests passed; two FastAPI deprecation warnings were reported.                         |
+| Compose service health    | PostgreSQL, MinIO, API, Data/ML, and web reported healthy in the observed running stack. |
 
 These are project test/build results, not model benchmark scores. Search evaluation code computes standard ranking measures (including MRR and recall/nDCG-style measures) from topic-link judgments; dedup evaluation uses planted ground-truth CSV cases. Recommendation ranking has no independent held-out judgments, and trend fixtures contain positives only, so recommendation precision/recall and balanced trend-detection scores are not claimed. The optional search evaluation command writes evaluation rows to PostgreSQL; run it only when you intend to record a new evaluation run:
 
-```powershell
+```
 docker compose exec data-ml python -m scripts.search.evaluate --query-limit 20
 ```
 
 ## Repository map
 
-| Path | Purpose |
-|---|---|
-| `apps/web/` | React application, route pages, API client and styles. |
-| `apps/api/` | Fastify application, authentication, library/discussion/admin routes and Data/ML proxy. |
-| `services/data-ml/` | FastAPI, ingestion, retrieval, embeddings, recommendations, trends, assistant and DuckDB warehouse code. |
-| `database/schema.sql` | PostgreSQL schema. |
-| `database/migrations/` | Additive database migration instructions and SQL. |
-| `database/init/` | PostgreSQL initialization SQL for a new data directory. |
-| `data/ground-truth/` | Versioned synthetic evaluation fixtures. |
-| `data/parquet/` | Source snapshots and exported analytics warehouse files. |
-| `pipelines/` | Supporting ingestion, Parquet, and warehouse documentation. |
-| `evaluation/` | Evaluation documentation and result artifacts; the scripts directory is reserved and has no standalone evaluation suite. |
-| `docs/report/` | Project report and supporting material. |
-| `docker-compose.yml` | Local multi-service orchestration and persistent volume declarations. |
+| **Path**               | **Purpose**                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `apps/web/`            | React application, route pages, API client and styles.                                                                   |
+| `apps/api/`            | Fastify application, authentication, library/discussion/admin routes and Data/ML proxy.                                  |
+| `services/data-ml/`    | FastAPI, ingestion, retrieval, embeddings, recommendations, trends, assistant and DuckDB warehouse code.                 |
+| `database/schema.sql`  | PostgreSQL schema.                                                                                                       |
+| `database/migrations/` | Additive database migration instructions and SQL.                                                                        |
+| `database/init/`       | PostgreSQL initialization SQL for a new data directory.                                                                  |
+| `data/ground-truth/`   | Versioned synthetic evaluation fixtures.                                                                                 |
+| `data/parquet/`        | Source snapshots and exported analytics warehouse files.                                                                 |
+| `pipelines/`           | Supporting ingestion, Parquet, and warehouse documentation.                                                              |
+| `evaluation/`          | Evaluation documentation and result artifacts; the scripts directory is reserved and has no standalone evaluation suite. |
+| `docs/report/`         | Project report and supporting material.                                                                                  |
+| `docker-compose.yml`   | Local multi-service orchestration and persistent volume declarations.                                                    |
 
 ## Application URLs
 
-| Module | URL |
-|---|---|
-| Web application | [http://localhost:5173](http://localhost:5173) |
-| Search | [http://localhost:5173/search](http://localhost:5173/search) |
-| Community | [http://localhost:5173/community](http://localhost:5173/community) |
-| Library | [http://localhost:5173/library](http://localhost:5173/library) |
-| People directory | [http://localhost:5173/people](http://localhost:5173/people) |
-| Recommendations | [http://localhost:5173/recommendations](http://localhost:5173/recommendations) |
-| Trends | [http://localhost:5173/trends](http://localhost:5173/trends) |
-| Research assistant | [http://localhost:5173/assistant](http://localhost:5173/assistant) |
-| Admin ingestion | [http://localhost:5173/admin/ingestion](http://localhost:5173/admin/ingestion) |
-| Admin monitoring | [http://localhost:5173/admin/monitoring](http://localhost:5173/admin/monitoring) |
-| Admin analytics | [http://localhost:5173/admin/analytics](http://localhost:5173/admin/analytics) |
-| Fastify API health | [http://localhost:4001/health](http://localhost:4001/health) |
-| Data/ML API health | [http://localhost:8000/health](http://localhost:8000/health) |
-| MinIO console | [http://localhost:9002](http://localhost:9002) |
+| **Module**         | **URL**                                                                          |
+| ------------------ | -------------------------------------------------------------------------------- |
+| Web application    | [http://localhost:5173](http://localhost:5173/)                                  |
+| Search             | [http://localhost:5173/search](http://localhost:5173/search)                     |
+| Community          | [http://localhost:5173/community](http://localhost:5173/community)               |
+| Library            | [http://localhost:5173/library](http://localhost:5173/library)                   |
+| People directory   | [http://localhost:5173/people](http://localhost:5173/people)                     |
+| Recommendations    | [http://localhost:5173/recommendations](http://localhost:5173/recommendations)   |
+| Trends             | [http://localhost:5173/trends](http://localhost:5173/trends)                     |
+| Research assistant | [http://localhost:5173/assistant](http://localhost:5173/assistant)               |
+| Admin ingestion    | [http://localhost:5173/admin/ingestion](http://localhost:5173/admin/ingestion)   |
+| Admin monitoring   | [http://localhost:5173/admin/monitoring](http://localhost:5173/admin/monitoring) |
+| Admin analytics    | [http://localhost:5173/admin/analytics](http://localhost:5173/admin/analytics)   |
+| Fastify API health | [http://localhost:4001/health](http://localhost:4001/health)                     |
+| Data/ML API health | [http://localhost:8000/health](http://localhost:8000/health)                     |
+| MinIO console      | [http://localhost:9002](http://localhost:9002/)                                  |
