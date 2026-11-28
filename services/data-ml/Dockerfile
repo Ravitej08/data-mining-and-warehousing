@@ -14,6 +14,11 @@ RUN pip install --no-cache-dir \
 
 COPY services/data-ml/main.py services/data-ml/init_minio.py ./
 COPY services/data-ml/search ./search
+COPY services/data-ml/scripts/ingestion ./scripts/ingestion
+COPY services/data-ml/trends ./trends
+COPY services/data-ml/assistant ./assistant
+COPY services/data-ml/recommendations ./recommendations
+COPY services/data-ml/warehouse ./warehouse
 
 EXPOSE 8000
 

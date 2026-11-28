@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Activity,
   BarChart3,
@@ -73,8 +73,25 @@ function NavigationLinks({
 
 export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [userRole, setUserRole] = useState<string | null>(null);
   const location = useLocation();
-  const allNavigation = [...memberNavigation, ...adminNavigation];
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/me", { credentials: "include" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { user?: { role?: string } } | null) => {
+  if (active) setUserRole(data?.user?.role ?? null);
+})
+      .catch(() => {
+        if (active) setUserRole(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [location.pathname]);
+
+  const allNavigation = userRole === "admin" ? [...memberNavigation, ...adminNavigation] : memberNavigation;
   const currentPage = allNavigation.find(
     (item) => location.pathname === item.path || (item.path !== "/" && location.pathname.startsWith(`${item.path}/`)),
   );
@@ -107,12 +124,14 @@ export function AppShell() {
             </nav>
           </div>
 
-          <div className="navigation-group navigation-group--admin">
-            <p className="navigation-label">Administration</p>
-            <nav aria-label="Administration navigation">
-              <NavigationLinks items={adminNavigation} onNavigate={() => setMobileOpen(false)} />
-            </nav>
-          </div>
+          {userRole === "admin" && (
+            <div className="navigation-group navigation-group--admin">
+              <p className="navigation-label">Administration</p>
+              <nav aria-label="Administration navigation">
+                <NavigationLinks items={adminNavigation} onNavigate={() => setMobileOpen(false)} />
+              </nav>
+            </div>
+          )}
         </div>
 
         <div className="sidebar__footer">
@@ -157,7 +176,7 @@ export function AppShell() {
             <span className="sr-only" id="search-preview-note">
               Search will be enabled when search functionality is implemented.
             </span>
-            <Badge tone="teal">Design foundation</Badge>
+            <Badge tone="teal">University workspace</Badge>
             <Link className="topbar-profile" to="/profile" aria-label="Open profile page">
               <span className="topbar-profile__icon"><UserRound size={17} aria-hidden="true" /></span>
             </Link>

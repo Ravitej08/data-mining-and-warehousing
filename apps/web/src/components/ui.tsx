@@ -57,7 +57,7 @@ export function Badge({
   return <span className={`badge badge--${tone}`}>{children}</span>;
 }
 
-type TabItem = { label: string; value: string };
+type TabItem = { label: string; value: string; disabled?: boolean };
 
 export function Tabs({
   items,
@@ -83,9 +83,13 @@ export function Tabs({
     event.preventDefault();
     const activeIndex = items.findIndex((item) => item.value === activeValue);
     const direction = event.key === "ArrowRight" ? 1 : -1;
-    const nextIndex = (activeIndex + direction + items.length) % items.length;
-    selectTab(items[nextIndex].value);
-    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
+    for (let step = 1; step <= items.length; step += 1) {
+      const nextIndex = (activeIndex + direction * step + items.length * step) % items.length;
+      if (items[nextIndex].disabled) continue;
+      selectTab(items[nextIndex].value);
+      event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
+      break;
+    }
   };
 
   return (
@@ -97,6 +101,8 @@ export function Tabs({
           type="button"
           role="tab"
           aria-selected={item.value === activeValue}
+          aria-disabled={item.disabled || undefined}
+          disabled={item.disabled}
           tabIndex={item.value === activeValue ? 0 : -1}
           onClick={() => selectTab(item.value)}
         >

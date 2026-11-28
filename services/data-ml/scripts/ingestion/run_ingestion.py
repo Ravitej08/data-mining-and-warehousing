@@ -8,6 +8,7 @@ from typing import Any
 
 from . import arxiv, openalex
 from .common import build_config
+from .rss import ingest_rss_feeds
 from .database import (
     complete_export_run,
     complete_ingestion_run,
@@ -31,9 +32,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--sources",
         nargs="+",
-        choices=("OpenAlex", "arXiv"),
+        choices=("OpenAlex", "arXiv", "RSS"),
         default=("OpenAlex", "arXiv"),
-        help="Sources to ingest; defaults to both.",
+        help="Sources to ingest; defaults to OpenAlex and arXiv (pass RSS to include curated RSS feeds).",
     )
     return parser.parse_args()
 
@@ -168,6 +169,10 @@ def main() -> int:
     failures = []
     for source_name in args.sources:
         try:
+            if source_name == "RSS":
+                report = ingest_rss_feeds(config, limit_per_feed=min(args.limit_per_source, 50))
+                print(json.dumps(report, indent=2, default=str))
+                continue
             report = _run_source(config, client, source_name, args.limit_per_source)
             reports.append(report)
             print(json.dumps(report, indent=2, default=str))

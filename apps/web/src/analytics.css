@@ -1,0 +1,253 @@
+/* Institutional analytics dashboard */
+
+.analytics-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+}
+
+.analytics-toolbar label {
+  display: grid;
+  gap: 5px;
+  min-width: 145px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--muted, #667085);
+}
+
+.analytics-toolbar input,
+.analytics-toolbar select {
+  min-height: 38px;
+  max-width: 220px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-color, #d0d5dd);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: inherit;
+  font: inherit;
+}
+
+.analytics-meta,
+.analytics-muted {
+  font-size: 13px;
+  color: var(--muted, #667085);
+}
+
+.analytics-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.analytics-kpi {
+  display: grid;
+  gap: 7px;
+  padding: 16px !important;
+}
+
+.analytics-kpi span {
+  font-size: 12px;
+  color: var(--muted, #667085);
+}
+
+.analytics-kpi strong {
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.analytics-panel {
+  padding: 18px !important;
+  min-width: 0;
+}
+
+.analytics-panel h2 {
+  font-size: 16px;
+  margin: 0 0 14px;
+}
+
+.analytics-bars {
+  display: grid;
+  gap: 10px;
+}
+
+.analytics-bar-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) minmax(70px, 2fr) 42px;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+}
+
+.analytics-bar-row > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.analytics-bar-row > b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.analytics-bar-track {
+  height: 9px;
+  border-radius: 20px;
+  background: var(--surface-muted, #eef0f4);
+  overflow: hidden;
+}
+
+.analytics-bar-track i {
+  display: block;
+  height: 100%;
+  border-radius: 20px;
+  background: var(--accent, #5267c9);
+}
+
+.analytics-table-wrap {
+  overflow-x: auto;
+}
+
+.analytics-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.analytics-table th,
+.analytics-table td {
+  padding: 10px 9px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-color, #eaecf0);
+}
+
+.analytics-table th {
+  font-size: 11px;
+  color: var(--muted, #667085);
+  font-weight: 700;
+}
+
+.analytics-list-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-color, #eaecf0);
+  font-size: 13px;
+}
+
+.analytics-list-row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.analytics-list-row b {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.analytics-drill-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.analytics-levels {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.analytics-toolbar--drill {
+  margin: 12px 0 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.analytics-drill-detail h3 {
+  margin: 8px 0;
+  font-size: 15px;
+}
+
+.analytics-error {
+  color: var(--danger, #b42318);
+  font-size: 13px;
+}
+
+.analytics-series-label {
+  margin: 10px 0 4px;
+  color: var(--muted, #667085);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.assistant-evidence-list {
+  display: grid;
+  gap: 10px;
+}
+
+.assistant-evidence {
+  padding: 12px;
+  border: 1px solid var(--border-color, #eaecf0);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.assistant-evidence h4 {
+  margin: 8px 0 5px;
+}
+
+.assistant-evidence p {
+  margin: 0 0 6px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.assistant-evidence small {
+  color: var(--muted, #667085);
+}
+
+@media (max-width: 900px) {
+  .analytics-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .analytics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .analytics-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .analytics-kpi strong {
+    font-size: 22px;
+  }
+
+  .analytics-toolbar label {
+    min-width: calc(50% - 8px);
+    flex: 1;
+  }
+
+  .analytics-toolbar input,
+  .analytics-toolbar select {
+    max-width: 100%;
+    width: 100%;
+  }
+}

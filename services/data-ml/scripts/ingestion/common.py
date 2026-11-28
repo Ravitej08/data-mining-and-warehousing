@@ -10,7 +10,7 @@ from minio import Minio
 import psycopg
 
 
-ROOT = Path(__file__).resolve().parents[4]
+ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT / ".env", override=False)
 
 ID_NAMESPACE = uuid.UUID("905a05aa-e579-4d55-8525-c2bd74f33558")

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import MagicMock, Mock
 
 from search.evaluation import information_retrieval_metrics
 from search.normalization import (
@@ -10,7 +11,7 @@ from search.normalization import (
     normalize_openalex_id,
     normalize_title,
 )
-from search.retrieval import SearchRequest
+from search.retrieval import SearchRequest, _record_search_event
 
 
 class NormalizationTests(unittest.TestCase):
@@ -46,6 +47,43 @@ class RetrievalMetricTests(unittest.TestCase):
                 query="research",
                 weights={"keyword": 0, "semantic": 0, "exact": 0, "metadata": 0},
             )
+
+
+class SearchActivityTests(unittest.TestCase):
+    def test_records_successful_search_with_existing_event_metadata(self) -> None:
+        cursor = Mock()
+        cursor_context = MagicMock()
+        cursor_context.__enter__.return_value = cursor
+        connection = Mock()
+        connection.cursor.return_value = cursor_context
+        cursor.fetchone.return_value = ("event-id",)
+        request = SearchRequest(
+            query="computational biology",
+            mode="hybrid",
+            user_id="e9465667-16ad-41bd-b16a-21bec5057a6a",
+        )
+        response = {
+            "results": [
+                {"item_id": "paper-a"},
+                {"item_id": "paper-b"},
+            ]
+        }
+
+        event_id = _record_search_event(connection, request, response)
+
+        statement, parameters = cursor.execute.call_args.args
+        self.assertIn("INSERT INTO activity_events", statement)
+        self.assertEqual(parameters[0], request.user_id)
+        self.assertEqual(parameters[1], "computational biology")
+        self.assertEqual(
+            parameters[2].obj,
+            {
+                "result_count": 2,
+                "panel": "hybrid",
+                "results_shown": ["paper-a", "paper-b"],
+            },
+        )
+        self.assertEqual(event_id, "event-id")
 
 
 if __name__ == "__main__":

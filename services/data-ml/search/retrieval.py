@@ -6,6 +6,7 @@ import psycopg
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
 from .database import connect_postgres
 from .embedding_model import encode_texts
@@ -40,6 +41,7 @@ class SearchRequest(BaseModel):
     limit: int = Field(default=10, ge=1, le=50)
     offset: int = Field(default=0, ge=0, le=1000)
     weights: SearchWeights = Field(default_factory=SearchWeights)
+    user_id: str | None = None
 
     @field_validator("query")
     @classmethod
@@ -371,9 +373,117 @@ def search_with_connection(
     }
 
 
+def _record_search_event(conn: psycopg.Connection, request: SearchRequest, response: dict) -> str | None:
+    results = response["results"]
+    metadata = Jsonb(
+        {
+            "result_count": len(results),
+            "panel": request.mode,
+            "results_shown": [result["item_id"] for result in results],
+        }
+    )
+    with conn.cursor() as cursor:
+        cursor.execute(
+            """
+            INSERT INTO activity_events (user_id, event_type, search_query, metadata, occurred_at)
+            VALUES (%s::uuid, 'search', %s, %s, now())
+            RETURNING event_id::text
+            """,
+            (request.user_id, request.query, metadata),
+        )
+        row = cursor.fetchone()
+        return row[0] if row else None
+
+
 def search_research_items(request: SearchRequest) -> dict:
     try:
         with connect_postgres() as conn:
-            return search_with_connection(conn, request)
+            response = search_with_connection(conn, request)
+            query_event_id = _record_search_event(conn, request, response)
+            if query_event_id:
+                response["query_event_id"] = query_event_id
+            return response
     except psycopg.Error as error:
         raise HTTPException(status_code=503, detail="Research search database is unavailable") from error
+
+
+def search_people_hybrid(query: str, limit: int = 10, viewer_id: str | None = None) -> dict:
+    embedding = encode_texts([query])[0].tolist()
+    vector_literal = "[" + ",".join(f"{float(v):.8f}" for v in embedding) + "]"
+    with connect_postgres() as conn, conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            """
+            SELECT u.user_id::text AS user_id,
+                   u.full_name,
+                   u.role,
+                   u.department_id::text AS department_id,
+                   d.name AS department_name,
+                   u.programme_id::text AS programme_id,
+                   p.name AS programme_name,
+                   u.research_interests_text,
+                   u.bio,
+                   (%s::uuid IS NOT NULL AND EXISTS (
+                       SELECT 1 FROM user_follows uf WHERE uf.follower_id = %s::uuid AND uf.followed_id = u.user_id
+                   )) AS is_following,
+                   (CASE WHEN u.search_vector @@ websearch_to_tsquery('english', %s)
+                         THEN ts_rank_cd(u.search_vector, websearch_to_tsquery('english', %s))
+                         ELSE 0.0 END
+                    + CASE WHEN u.full_name ILIKE '%%' || %s || '%%' THEN 0.4 ELSE 0.0 END
+                    + CASE WHEN d.name ILIKE '%%' || %s || '%%' THEN 0.25 ELSE 0.0 END
+                    + CASE WHEN u.embedding IS NOT NULL
+                           THEN GREATEST(0.0, 1.0 - (u.embedding <=> %s::vector)) * 0.65
+                           ELSE 0.0 END) AS score,
+                   coalesce((
+                       SELECT jsonb_agg(jsonb_build_object('topic_id', t.topic_id::text, 'name', t.name)
+                                        ORDER BY t.name)
+                       FROM user_interests ui JOIN topics t ON t.topic_id = ui.topic_id
+                       WHERE ui.user_id = u.user_id
+                   ), '[]'::jsonb) AS interests
+            FROM users u
+            LEFT JOIN departments d ON d.department_id = u.department_id
+            LEFT JOIN programmes p ON p.programme_id = u.programme_id
+            WHERE u.is_active = true
+              AND (%s::uuid IS NULL OR u.user_id <> %s::uuid)
+              AND (
+                  u.search_vector @@ websearch_to_tsquery('english', %s)
+                  OR u.full_name ILIKE '%%' || %s || '%%'
+                  OR d.name ILIKE '%%' || %s || '%%'
+                  OR u.research_interests_text ILIKE '%%' || %s || '%%'
+                  OR EXISTS (
+                      SELECT 1 FROM user_interests ui JOIN topics t ON t.topic_id = ui.topic_id
+                      WHERE ui.user_id = u.user_id AND t.name ILIKE '%%' || %s || '%%'
+                  )
+                  OR (u.embedding IS NOT NULL AND (1.0 - (u.embedding <=> %s::vector)) >= 0.28)
+              )
+            ORDER BY score DESC, u.full_name
+            LIMIT %s
+            """,
+            (
+                viewer_id, viewer_id,
+                query, query, query, query, vector_literal,
+                viewer_id, viewer_id,
+                query, query, query, query, query, vector_literal,
+                limit,
+            ),
+        )
+        rows = cur.fetchall()
+    return {
+        "query": query,
+        "people": [
+            {
+                "user_id": r["user_id"],
+                "full_name": r["full_name"],
+                "role": r["role"],
+                "department_id": r["department_id"],
+                "department_name": r["department_name"],
+                "programme_id": r["programme_id"],
+                "programme_name": r["programme_name"],
+                "research_interests_text": r["research_interests_text"],
+                "bio": r["bio"],
+                "is_following": bool(r["is_following"]),
+                "interests": r["interests"] or [],
+                "score": round(float(r["score"] or 0.0), 4),
+            }
+            for r in rows
+        ],
+    }
